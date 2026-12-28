@@ -110,6 +110,67 @@ app.get("/api/orders", async (req, res, next) => {
   }
 });
 
+// Save a completed call
+app.post("/api/calls", async (req, res, next) => {
+  try {
+    const db = getDB();
+
+    const {
+      call_id,
+      customer,
+      intent,
+      language,
+      status,
+    } = req.body;
+
+    if (!call_id || !customer || !intent || !language || !status) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required call details.",
+      });
+    }
+
+    const call = {
+      call_id,
+      customer,
+      intent,
+      language,
+      status,
+      created_at: new Date(),
+    };
+
+    await db.collection("calls").insertOne(call);
+
+    res.status(201).json({
+      success: true,
+      message: "Call saved successfully.",
+      call,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get call history
+app.get("/api/calls", async (req, res, next) => {
+    try {
+      const db = getDB();
+  
+      const calls = await db
+        .collection("calls")
+        .find({})
+        .sort({ _id: -1 })
+        .toArray();
+  
+      res.json({
+        success: true,
+        calls,
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
 // VIEW HANDOFFS
 app.get("/api/handoffs", async (req, res, next) => {
   try {

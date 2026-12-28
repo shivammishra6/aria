@@ -11,3 +11,32 @@ export async function getOrders() {
 
   return response.json();
 }
+
+export async function saveCall(call) {
+  const response = await fetch(`${API_BASE_URL}/api/calls`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(call),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to save call.");
+  }
+
+  return data.call;
+}
+
+export async function getCalls() {
+  const response = await fetch(`${API_BASE_URL}/api/calls`);
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch calls (${response.status})`);
+  }
+
+  const data = await response.json();
+  return data.calls;
+}

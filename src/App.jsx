@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getOrders } from "./api/ariaApi";
+import { getOrders, getCalls, saveCall } from "./api/ariaApi";
 import {
   LayoutDashboard,
   Phone,
@@ -46,11 +46,18 @@ function App() {
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState("");
 
+  const [calls, setCalls] = useState([]);
+  const [callsLoading, setCallsLoading] = useState(true);
+  const [callsError, setCallsError] = useState("");
+
+  const [savingCall, setSavingCall] = useState(false);
+  const [callMessage, setCallMessage] = useState("");
+
   async function fetchOrders() {
     try {
       setOrdersLoading(true);
       setOrdersError("");
-  
+
       const data = await getOrders();
       setOrders(data);
     } catch (error) {
@@ -59,10 +66,51 @@ function App() {
       setOrdersLoading(false);
     }
   }
-  
   useEffect(() => {
     fetchOrders();
   }, []);
+
+  async function fetchCalls() {
+    try {
+      setCallsLoading(true);
+      setCallsError("");
+
+      const data = await getCalls();
+      setCalls(data);
+    } catch (error) {
+      setCallsError(error.message);
+    } finally {
+      setCallsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchCalls();
+  }, []);
+
+  async function endDemoCall() {
+    setIsCalling(false);
+    setSavingCall(true);
+    setCallMessage("");
+
+    const newCall = {
+      call_id: `CALL-${Date.now()}`,
+      customer: "Demo Customer",
+      intent: "General Inquiry",
+      language: "English",
+      status: "Resolved",
+    };
+
+    try {
+      await saveCall(newCall);
+      setCallMessage("Call saved successfully!");
+      await fetchCalls();
+    } catch (error) {
+      setCallMessage(`Could not save call: ${error.message}`);
+    } finally {
+      setSavingCall(false);
+    }
+  }
 
   return (
     <div className="app-container">
@@ -352,75 +400,73 @@ function App() {
           </div>
         )}
 
-        
-{/* ORDERS PAGE */}
-{activePage === "Orders" && (
-  <div className="page-content">
-    <section className="welcome-section">
-      <div>
-        <p className="eyebrow">CUSTOMER MANAGEMENT</p>
-        <h1>Customer Orders</h1>
-        <p>Live order records from your MongoDB database.</p>
-      </div>
+        {/* ORDERS PAGE */}
+        {activePage === "Orders" && (
+          <div className="page-content">
+            <section className="welcome-section">
+              <div>
+                <p className="eyebrow">CUSTOMER MANAGEMENT</p>
+                <h1>Customer Orders</h1>
+                <p>Live order records from your MongoDB database.</p>
+              </div>
 
-      <button
-        className="secondary-button"
-        onClick={fetchOrders}
-        disabled={ordersLoading}
-      >
-        {ordersLoading ? "Refreshing..." : "Refresh Orders"}
-      </button>
-    </section>
+              <button
+                className="secondary-button"
+                onClick={fetchOrders}
+                disabled={ordersLoading}
+              >
+                {ordersLoading ? "Refreshing..." : "Refresh Orders"}
+              </button>
+            </section>
 
-    <div className="panel recent-panel">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">MONGODB DATABASE</p>
-          <h3>All Orders ({orders.length})</h3>
-        </div>
-      </div>
+            <div className="panel recent-panel">
+              <div className="panel-heading">
+                <div>
+                  <p className="eyebrow">MONGODB DATABASE</p>
+                  <h3>All Orders ({orders.length})</h3>
+                </div>
+              </div>
 
-      {ordersLoading ? (
-        <p>Loading orders...</p>
-      ) : ordersError ? (
-        <p role="alert">Error: {ordersError}</p>
-      ) : orders.length === 0 ? (
-        <p>No orders found.</p>
-      ) : (
-        <div className="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>ORDER ID</th>
-                <th>CUSTOMER</th>
-                <th>PRODUCT</th>
-                <th>VALUE</th>
-                <th>STATUS</th>
-              </tr>
-            </thead>
+              {ordersLoading ? (
+                <p>Loading orders...</p>
+              ) : ordersError ? (
+                <p role="alert">Error: {ordersError}</p>
+              ) : orders.length === 0 ? (
+                <p>No orders found.</p>
+              ) : (
+                <div className="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>ORDER ID</th>
+                        <th>CUSTOMER</th>
+                        <th>PRODUCT</th>
+                        <th>VALUE</th>
+                        <th>STATUS</th>
+                      </tr>
+                    </thead>
 
-            <tbody>
-              {orders.map((order) => (
-                <tr key={order.order_id}>
-                  <td className="call-id">{order.order_id}</td>
-                  <td>{order.customer}</td>
-                  <td>{order.item}</td>
-                  <td>{order.value}</td>
-                  <td>
-                    <span className="status-tag resolved">
-                      {order.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  </div>
-)}
-
+                    <tbody>
+                      {orders.map((order) => (
+                        <tr key={order.order_id}>
+                          <td className="call-id">{order.order_id}</td>
+                          <td>{order.customer}</td>
+                          <td>{order.item}</td>
+                          <td>{order.value}</td>
+                          <td>
+                            <span className="status-tag resolved">
+                              {order.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* LIVE CALL PAGE */}
         {activePage === "Live Call" && (
@@ -466,12 +512,18 @@ function App() {
                 </button>
                 <button
                   className="call-button end-call"
-                  onClick={() => setIsCalling(false)}
-                  disabled={!isCalling}
+                  onClick={endDemoCall}
+                  disabled={!isCalling || savingCall}
                 >
                   <PhoneOff size={20} />
-                  End Call
+                  {savingCall ? "Saving..." : "End Call"}
                 </button>
+
+                {callMessage && (
+                  <p role="status" className="demo-note">
+                    {callMessage}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -650,72 +702,69 @@ function App() {
                 <h1>Call History</h1>
                 <p>Review previous customer conversations.</p>
               </div>
+
+              <button
+                className="secondary-button"
+                onClick={fetchCalls}
+                disabled={callsLoading}
+              >
+                {callsLoading ? "Refreshing..." : "Refresh Calls"}
+              </button>
             </section>
 
             <div className="panel recent-panel">
               <div className="panel-heading">
                 <h3>All Conversations</h3>
-                <span className="period-tag">3 sample calls</span>
+                <span className="period-tag">{calls.length} calls</span>
               </div>
-              <div className="table-wrapper">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>CALL ID</th>
-                      <th>CUSTOMER</th>
-                      <th>INTENT</th>
-                      <th>LANGUAGE</th>
-                      <th>STATUS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      [
-                        "CALL-001",
-                        "Priya Sharma",
-                        "Order Tracking",
-                        "Hindi",
-                        "Resolved",
-                      ],
-                      [
-                        "CALL-002",
-                        "Rahul Verma",
-                        "Cancellation",
-                        "English",
-                        "Resolved",
-                      ],
-                      [
-                        "CALL-003",
-                        "Ananya Patel",
-                        "Product Return",
-                        "Hinglish",
-                        "Transferred",
-                      ],
-                    ].map((call) => (
-                      <tr key={call[0]}>
-                        <td className="call-id">{call[0]}</td>
-                        <td>{call[1]}</td>
-                        <td>{call[2]}</td>
-                        <td>{call[3]}</td>
-                        <td>
-                          <span
-                            className={`status-tag ${
-                              call[4] === "Resolved"
-                                ? "resolved"
-                                : "transferred"
-                            }`}
-                          >
-                            {call[4]}
-                          </span>
-                        </td>
+
+              {callsLoading ? (
+                <p>Loading call history...</p>
+              ) : callsError ? (
+                <p role="alert">Error: {callsError}</p>
+              ) : calls.length === 0 ? (
+                <p>No call records found in the database yet.</p>
+              ) : (
+                <div className="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>CALL ID</th>
+                        <th>CUSTOMER</th>
+                        <th>INTENT</th>
+                        <th>LANGUAGE</th>
+                        <th>STATUS</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="demo-note">
-                Sample records only. Database integration is coming later.
-              </p>
+                    </thead>
+
+                    <tbody>
+                      {calls.map((call) => {
+                        const status = call.status || "Unknown";
+
+                        return (
+                          <tr key={call.call_id || call._id}>
+                            <td className="call-id">{call.call_id || "N/A"}</td>
+                            <td>{call.customer || "Unknown"}</td>
+                            <td>{call.intent || "N/A"}</td>
+                            <td>{call.language || "N/A"}</td>
+                            <td>
+                              <span
+                                className={`status-tag ${
+                                  status.toLowerCase() === "transferred"
+                                    ? "transferred"
+                                    : "resolved"
+                                }`}
+                              >
+                                {status}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
