@@ -1,5 +1,5 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getOrders } from "./api/ariaApi";
 import {
   LayoutDashboard,
   Phone,
@@ -19,7 +19,7 @@ import {
   MessageSquare,
   Sparkles,
   ChevronRight,
-  CircleHelp
+  CircleHelp,
 } from "lucide-react";
 import "./App.css";
 
@@ -39,11 +39,33 @@ function App() {
     { name: "Live Call", icon: Phone },
     { name: "Call History", icon: History },
     { name: "Voice Settings", icon: Settings },
+    { name: "Orders", icon: ShoppingBag },
   ];
+
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
+
+  async function fetchOrders() {
+    try {
+      setOrdersLoading(true);
+      setOrdersError("");
+  
+      const data = await getOrders();
+      setOrders(data);
+    } catch (error) {
+      setOrdersError(error.message);
+    } finally {
+      setOrdersLoading(false);
+    }
+  }
+  
+  useEffect(() => {
+    fetchOrders();
+  }, []);
 
   return (
     <div className="app-container">
-
       {/* SIDEBAR */}
       <aside className="sidebar">
         <div className="brand">
@@ -51,7 +73,9 @@ function App() {
             <Sparkles size={23} />
           </div>
           <div>
-            <h2>aria<span>.</span></h2>
+            <h2>
+              aria<span>.</span>
+            </h2>
             <p>AI VOICE ASSISTANT</p>
           </div>
         </div>
@@ -80,9 +104,7 @@ function App() {
               >
                 <Icon size={19} />
                 <span>{item.name}</span>
-                {item.name === "Live Call" && (
-                  <span className="nav-dot"></span>
-                )}
+                {item.name === "Live Call" && <span className="nav-dot"></span>}
               </button>
             );
           })}
@@ -108,7 +130,6 @@ function App() {
 
       {/* MAIN CONTENT */}
       <main className="main-content">
-
         <header className="topbar">
           <div>
             <p className="breadcrumb">Workspace / {activePage}</p>
@@ -126,11 +147,12 @@ function App() {
 
         {activePage === "Dashboard" && (
           <div className="page-content">
-
             <section className="welcome-section">
               <div>
                 <p className="eyebrow">MONDAY, DECEMBER 28</p>
-                <h1>Welcome back, Manager <span>✦</span></h1>
+                <h1>
+                  Welcome back, Manager <span>✦</span>
+                </h1>
                 <p>Here's what's happening with your AI support agent today.</p>
               </div>
 
@@ -177,7 +199,6 @@ function App() {
 
             {/* MAIN GRID */}
             <section className="dashboard-grid">
-
               <div className="panel agent-panel">
                 <div className="panel-heading">
                   <div>
@@ -224,7 +245,9 @@ function App() {
                 </div>
 
                 <div className="chart-summary">
-                  <h2>128 <span>calls</span></h2>
+                  <h2>
+                    128 <span>calls</span>
+                  </h2>
                   <p>Customer conversations handled</p>
                 </div>
 
@@ -232,9 +255,7 @@ function App() {
                   {[42, 65, 48, 85, 58, 95, 72].map((height, i) => (
                     <div className="bar-column" key={i}>
                       <div
-                        className={`bar ${
-                          i === 5 ? "highlight-bar" : ""
-                        }`}
+                        className={`bar ${i === 5 ? "highlight-bar" : ""}`}
                         style={{ height: `${height}%` }}
                       ></div>
                       <span>
@@ -245,11 +266,12 @@ function App() {
                 </div>
 
                 <div className="chart-footer">
-                  <span><i className="legend-dot"></i> Calls handled</span>
+                  <span>
+                    <i className="legend-dot"></i> Calls handled
+                  </span>
                   <span>Sample dashboard data</span>
                 </div>
               </div>
-
             </section>
 
             {/* RECENT CALLS */}
@@ -280,9 +302,27 @@ function App() {
                   </thead>
                   <tbody>
                     {[
-                      ["CALL-001", "Priya Sharma", "Order Tracking", "Hindi", "Resolved"],
-                      ["CALL-002", "Rahul Verma", "Cancellation", "English", "Resolved"],
-                      ["CALL-003", "Ananya Patel", "Product Return", "Hinglish", "Transferred"],
+                      [
+                        "CALL-001",
+                        "Priya Sharma",
+                        "Order Tracking",
+                        "Hindi",
+                        "Resolved",
+                      ],
+                      [
+                        "CALL-002",
+                        "Rahul Verma",
+                        "Cancellation",
+                        "English",
+                        "Resolved",
+                      ],
+                      [
+                        "CALL-003",
+                        "Ananya Patel",
+                        "Product Return",
+                        "Hinglish",
+                        "Transferred",
+                      ],
                     ].map((call) => (
                       <tr key={call[0]}>
                         <td className="call-id">{call[0]}</td>
@@ -290,9 +330,13 @@ function App() {
                         <td>{call[2]}</td>
                         <td>{call[3]}</td>
                         <td>
-                          <span className={`status-tag ${
-                            call[4] === "Resolved" ? "resolved" : "transferred"
-                          }`}>
+                          <span
+                            className={`status-tag ${
+                              call[4] === "Resolved"
+                                ? "resolved"
+                                : "transferred"
+                            }`}
+                          >
                             {call[4]}
                           </span>
                         </td>
@@ -301,10 +345,82 @@ function App() {
                   </tbody>
                 </table>
               </div>
-              <p className="demo-note">Illustrative data — actual call records will be connected later.</p>
+              <p className="demo-note">
+                Illustrative data — actual call records will be connected later.
+              </p>
             </section>
           </div>
         )}
+
+        
+{/* ORDERS PAGE */}
+{activePage === "Orders" && (
+  <div className="page-content">
+    <section className="welcome-section">
+      <div>
+        <p className="eyebrow">CUSTOMER MANAGEMENT</p>
+        <h1>Customer Orders</h1>
+        <p>Live order records from your MongoDB database.</p>
+      </div>
+
+      <button
+        className="secondary-button"
+        onClick={fetchOrders}
+        disabled={ordersLoading}
+      >
+        {ordersLoading ? "Refreshing..." : "Refresh Orders"}
+      </button>
+    </section>
+
+    <div className="panel recent-panel">
+      <div className="panel-heading">
+        <div>
+          <p className="eyebrow">MONGODB DATABASE</p>
+          <h3>All Orders ({orders.length})</h3>
+        </div>
+      </div>
+
+      {ordersLoading ? (
+        <p>Loading orders...</p>
+      ) : ordersError ? (
+        <p role="alert">Error: {ordersError}</p>
+      ) : orders.length === 0 ? (
+        <p>No orders found.</p>
+      ) : (
+        <div className="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ORDER ID</th>
+                <th>CUSTOMER</th>
+                <th>PRODUCT</th>
+                <th>VALUE</th>
+                <th>STATUS</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.order_id}>
+                  <td className="call-id">{order.order_id}</td>
+                  <td>{order.customer}</td>
+                  <td>{order.item}</td>
+                  <td>{order.value}</td>
+                  <td>
+                    <span className="status-tag resolved">
+                      {order.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  </div>
+)}
+
 
         {/* LIVE CALL PAGE */}
         {activePage === "Live Call" && (
@@ -325,7 +441,9 @@ function App() {
                 </div>
               </div>
 
-              <h2>Aria is {isCalling ? "ready to listen" : "waiting for you"}</h2>
+              <h2>
+                Aria is {isCalling ? "ready to listen" : "waiting for you"}
+              </h2>
               <p>
                 {isCalling
                   ? "Demo call active. Real voice connection is coming in the next milestone."
@@ -452,7 +570,9 @@ function App() {
                     </button>
                   ))}
                 </div>
-                <p className="setting-note">Voice preview will be connected to the speech provider.</p>
+                <p className="setting-note">
+                  Voice preview will be connected to the speech provider.
+                </p>
               </div>
 
               <div className="setting-group">
@@ -514,7 +634,8 @@ function App() {
 
               <p className="setting-note">
                 Settings are currently stored in this page's React state.
-                Persistent storage and live voice updates will be implemented later.
+                Persistent storage and live voice updates will be implemented
+                later.
               </p>
             </div>
           </div>
@@ -549,9 +670,27 @@ function App() {
                   </thead>
                   <tbody>
                     {[
-                      ["CALL-001", "Priya Sharma", "Order Tracking", "Hindi", "Resolved"],
-                      ["CALL-002", "Rahul Verma", "Cancellation", "English", "Resolved"],
-                      ["CALL-003", "Ananya Patel", "Product Return", "Hinglish", "Transferred"],
+                      [
+                        "CALL-001",
+                        "Priya Sharma",
+                        "Order Tracking",
+                        "Hindi",
+                        "Resolved",
+                      ],
+                      [
+                        "CALL-002",
+                        "Rahul Verma",
+                        "Cancellation",
+                        "English",
+                        "Resolved",
+                      ],
+                      [
+                        "CALL-003",
+                        "Ananya Patel",
+                        "Product Return",
+                        "Hinglish",
+                        "Transferred",
+                      ],
                     ].map((call) => (
                       <tr key={call[0]}>
                         <td className="call-id">{call[0]}</td>
@@ -559,9 +698,13 @@ function App() {
                         <td>{call[2]}</td>
                         <td>{call[3]}</td>
                         <td>
-                          <span className={`status-tag ${
-                            call[4] === "Resolved" ? "resolved" : "transferred"
-                          }`}>
+                          <span
+                            className={`status-tag ${
+                              call[4] === "Resolved"
+                                ? "resolved"
+                                : "transferred"
+                            }`}
+                          >
                             {call[4]}
                           </span>
                         </td>
@@ -570,7 +713,9 @@ function App() {
                   </tbody>
                 </table>
               </div>
-              <p className="demo-note">Sample records only. Database integration is coming later.</p>
+              <p className="demo-note">
+                Sample records only. Database integration is coming later.
+              </p>
             </div>
           </div>
         )}
